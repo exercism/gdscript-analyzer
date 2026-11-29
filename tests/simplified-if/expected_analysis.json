@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "comment": "gdscript.simplifiable_if.if_else",
+      "params": {
+        "file": "simplified_if_a.gd",
+        "line": 2
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.gdlint.finding",
+      "params": {
+        "column": 2,
+        "description": "Unnecessary \"else\" after \"return\"",
+        "file": "simplified_if_a.gd",
+        "line": 4,
+        "name": "no-else-return"
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.simplifiable_if.if_else",
+      "params": {
+        "file": "simplified_if_b.gd",
+        "line": 2
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.gdlint.finding",
+      "params": {
+        "column": 2,
+        "description": "Unnecessary \"else\" after \"return\"",
+        "file": "simplified_if_b.gd",
+        "line": 4,
+        "name": "no-else-return"
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.simplifiable_if.if_return",
+      "params": {
+        "file": "simplified_if_c.gd",
+        "line": 2
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.simplifiable_if.if_return",
+      "params": {
+        "file": "simplified_if_d.gd",
+        "line": 2
+      },
+      "type": "actionable"
+    }
+  ]
+}

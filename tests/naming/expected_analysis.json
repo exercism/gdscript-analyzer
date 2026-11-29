@@ -3,12 +3,24 @@
     {
       "comment": "gdscript.gdlint.finding",
       "params": {
+        "column": 7,
+        "description": "Constant name \"Five\" is not valid",
+        "file": "naming.gd",
+        "line": 1,
+        "name": "constant-name"
+      },
+      "type": "actionable"
+    },
+    {
+      "comment": "gdscript.gdlint.finding",
+      "params": {
         "column": 6,
         "description": "Function name \"Foo\" is not valid",
         "file": "naming.gd",
         "line": 3,
         "name": "function-name"
-      }
+      },
+      "type": "actionable"
     },
     {
       "comment": "gdscript.gdlint.finding",
@@ -18,17 +30,8 @@
         "file": "naming.gd",
         "line": 4,
         "name": "function-variable-name"
-      }
-    },
-    {
-      "comment": "gdscript.gdlint.finding",
-      "params": {
-        "column": 7,
-        "description": "Constant name \"Five\" is not valid",
-        "file": "naming.gd",
-        "line": 1,
-        "name": "constant-name"
-      }
+      },
+      "type": "actionable"
     }
   ]
 }
