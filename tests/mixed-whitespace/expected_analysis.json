@@ -1,0 +1,15 @@
+{
+  "comments": [
+    {
+      "comment": "gdscript.gdlint.finding",
+      "params": {
+        "column": 0,
+        "description": "Mixed tabs and spaces",
+        "file": "mixed_whitespace.gd",
+        "line": "2, 3",
+        "name": "mixed-tabs-and-spaces"
+      },
+      "type": "actionable"
+    }
+  ]
+}
