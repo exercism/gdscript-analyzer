@@ -1,0 +1,4 @@
+func func3(a):
+	if a == 1:
+		return true
+	return false

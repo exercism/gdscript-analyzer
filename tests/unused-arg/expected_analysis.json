@@ -8,7 +8,8 @@
         "file": "unused_arg.gd",
         "line": 1,
         "name": "unused-argument"
-      }
+      },
+      "type": "actionable"
     }
   ]
 }

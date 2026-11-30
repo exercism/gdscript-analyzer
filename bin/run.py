@@ -3,11 +3,14 @@
 
 import argparse
 import dataclasses
+import itertools
 import json
 import pathlib
 import yaml
 
+import gdtoolkit.parser
 import gdtoolkit.linter
+from lark import Token, Tree
 
 
 def gdlintrc() -> dict:
@@ -33,12 +36,119 @@ def solution_files(slug: str, input_path: pathlib.Path) -> list[pathlib.Path]:
         files = config.get("files", {}).get("solution", [])
         if files:
             return [input_path / file for file in files]
-    return [(input_path / slug.replace("-", "_")).with_suffix(".gd")]
+    return input_path.glob("*.gd")
 
 
-def format_comments(path: pathlib.Path, problems: list[gdtoolkit.linter.problem.Problem]) -> list[dict[str, str]]:
+def load_ast(slug: str, input_path: pathlib.Path) -> list[tuple[pathlib.Path, Tree]]:
+    """Return the AST Trees for each solution file."""
     return [
-        {"comment": "gdscript.gdlint.finding", "params": dataclasses.asdict(problem) | {"file": path.name}}
+        (file, gdtoolkit.parser.parser.parse(file.read_text()))
+        for file in solution_files(slug, input_path)
+    ]
+
+
+def simplifiable_if_else_statement(path: pathlib.Path, ast: Tree) -> list[dict[str, str]]:
+    """Check for simpliable if-else statements.
+
+    Based on https://pylint.readthedocs.io/en/stable/user_guide/messages/refactor/simplifiable-if-statement.html
+
+    # gdscript
+    if CONDITION:
+        return true
+    else:
+        return false
+
+    # AST
+    if_stmt
+      if_branch
+        expr
+          CONDITION
+        return_stmt
+          expr    true
+      else_branch
+        return_stmt
+          expr    false
+    """
+    lines = []
+
+    def is_return(t: Tree, expr: str) -> bool:
+        return t == Tree("return_stmt", [Tree("expr", [Token("NAME", expr)])])
+
+    def collect_simplifiable_if_else(t: Tree):
+        for val_a, val_b in [("true", "false"), ("false", "true")]:
+            if (
+                t.data == "if_stmt"
+                and len(t.children) == 2
+                and len(t.children[0].children) == 2
+                and len(t.children[1].children) == 1
+                and is_return(t.children[0].children[1], val_a)
+                and is_return(t.children[1].children[0], val_b)
+            ):
+                lines.append(t.meta.line)
+        for i in t.children:
+            if isinstance(i, Tree):
+                collect_simplifiable_if_else(i)
+
+    collect_simplifiable_if_else(ast)
+    return [
+        {"comment": "gdscript.simplifiable_if.if_else", "type": "actionable", "params": {"file": path.name, "line": line}}
+        for line in lines
+    ]
+
+
+def simplifiable_if_return_statement(path: pathlib.Path, ast: Tree) -> list[dict[str, str]]:
+    """Check for simpliable if-return statements.
+
+    Based on https://pylint.readthedocs.io/en/stable/user_guide/messages/refactor/simplifiable-if-statement.html
+
+    # gdscript
+    if CONDITION:
+        return true
+    return false
+
+    # AST
+    if_stmt
+      if_branch
+        expr
+          CONDITION
+        return_stmt
+          expr    true
+    return_stmt
+      expr    false
+    """
+    lines = []
+
+    def is_return(t: Tree, expr: str) -> bool:
+        return t == Tree("return_stmt", [Tree("expr", [Token("NAME", expr)])])
+
+    def collect_simplifiable_if_return(t: Tree):
+        for a, b in itertools.pairwise(t.children):
+            if not (isinstance(a, Tree) and isinstance(b, Tree)):
+                continue
+            for val_a, val_b in [("true", "false"), ("false", "true")]:
+                if (
+                    a.data == "if_stmt"
+                    and len(a.children) == 1
+                    and len(a.children[0].children) == 2
+                    and is_return(a.children[0].children[1], val_a)
+                    and is_return(b, val_b)
+                ):
+                    lines.append(a.meta.line)
+
+        for i in t.children:
+            if isinstance(i, Tree):
+                collect_simplifiable_if_return(i)
+
+    collect_simplifiable_if_return(ast)
+    return [
+        {"comment": "gdscript.simplifiable_if.if_return", "type": "actionable", "params": {"file": path.name, "line": line}}
+        for line in lines
+    ]
+
+
+def linter_comments(path: pathlib.Path, problems: list[gdtoolkit.linter.problem.Problem]) -> list[dict[str, str]]:
+    return [
+        {"comment": "gdscript.gdlint.finding", "type": "actionable", "params": dataclasses.asdict(problem) | {"file": path.name}}
         for problem in problems
     ]
 
@@ -72,7 +182,13 @@ def main() -> None:
     comments = []
     config = gdlintrc()
     for solution_file in solution_files(slug, input_path):
-        comments.extend(format_comments(solution_file, gdtoolkit.linter.lint_code(solution_file.read_text())))
+        ast = gdtoolkit.parser.parser.parse(solution_file.read_text(), gather_metadata=True)
+        comments.extend(linter_comments(solution_file, gdtoolkit.linter.lint_code(solution_file.read_text())))
+        comments.extend(simplifiable_if_else_statement(solution_file, ast))
+        comments.extend(simplifiable_if_return_statement(solution_file, ast))
+
+    levels = {"essential": 0, "actionable": 1, "informative": 2, "celebratory": 3}
+    comments.sort(key=lambda x: (levels[x.get("type", "informative")], x["params"]["file"], x["params"].get("line", 0)))
 
     tags = []
 
