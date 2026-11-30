@@ -147,10 +147,35 @@ def simplifiable_if_return_statement(path: pathlib.Path, ast: Tree) -> list[dict
 
 
 def linter_comments(path: pathlib.Path, problems: list[gdtoolkit.linter.problem.Problem]) -> list[dict[str, str]]:
-    return [
-        {"comment": "gdscript.gdlint.finding", "type": "actionable", "params": dataclasses.asdict(problem) | {"file": path.name}}
-        for problem in problems
-    ]
+    """Convert linter problems to Exercism comments.
+
+    Combine repeated offenses of certain types into a single comment.
+    """
+    combine = ["trailing-whitespace", "mixed-tabs-and-spaces"]
+    comments = []
+    combined = {}
+    for problem in problems:
+        # Assemble the comment
+        params = dataclasses.asdict(problem)
+        params["file"] = path.name
+        comment = {"comment": "gdscript.gdlint.finding", "type": "actionable", "params": params}
+        name = params["name"]
+        # Certain comments can be grouped so they are not repeated.
+        if name in combine:
+            if name not in combined:
+                combined[name] = {"comment": comment, "lines": []}
+            combined[name]["lines"].append(params["line"])
+        else:
+            comments.append(comment)
+
+    # Combined comments are turned into a single comment referencing multiple lines.
+    for data in combined.values():
+        comment = data["comment"]
+        lines = sorted(data["lines"])[:5]
+        comment["params"]["line"] = ", ".join(str(i) for i in lines)
+        comments.append(comment)
+
+    return comments
 
 
 def write_output(output_path: pathlib.Path, comments: list[dict], tags: list[str]) -> None:
